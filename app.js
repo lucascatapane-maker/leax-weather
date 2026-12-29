@@ -167,7 +167,7 @@ async function loadReports() {
     renderReports();
   } catch (e) {
     reports = null;
-    $('alternates').textContent = 'Official reports unavailable. Press Refresh or check AEMET AMA.';
+    $('alternates').textContent = `Official reports unavailable (error ${e.message}). Check AEMET AMA.`;
   }
 }
 
@@ -182,7 +182,7 @@ async function loadCameras() {
       const link = el('a'); link.href = d.page; link.target = '_blank'; link.rel = 'noopener'; link.append(img);
       const when = d.updated ? new Date(d.updated).toLocaleString('en-GB', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'time unknown';
       fig.append(link, el('figcaption', `${d.title}. Image from ${when}`));
-    } catch (e) { fig.append(el('figcaption', `${cam.name}: camera unavailable`)); }
+    } catch (e) { fig.append(el('figcaption', `${cam.name}: camera unavailable (error ${e.message})`)); }
     return fig;
   }));
   figures.forEach((f, i) => $('cam' + i).replaceChildren(f));
@@ -190,6 +190,7 @@ async function loadCameras() {
 
 function refresh() {
   loadHome(); loadReports(); loadCameras();
+  $('chart').onerror = () => $('chart-note').textContent = 'AEMET chart could not be loaded. Check the chart function in Netlify.';
   $('chart').src = '/.netlify/functions/chart?t=' + Math.floor(Date.now() / 1800000);
 }
 function tick() {

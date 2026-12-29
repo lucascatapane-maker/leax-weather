@@ -15,19 +15,23 @@ all('[data-open]').forEach(b => b.addEventListener('click', () => {
 }));
 all('dialog').forEach(d => {
   d.querySelector('.close').onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); };
   d.addEventListener('close', () => map && map.easeTo({ ...home(), duration: ms(900) }));
 });
 
 if (!window.maplibregl) { document.body.classList.add('flat'); return; }
 map = new maplibregl.Map({
-  container: 'scene', ...home(), maxPitch: 70, interactive: false,
+  container: 'scene', ...home(), maxTileCacheSize: 600, fadeDuration: 500, maxPitch: 70, interactive: false,
   style: { version: 8,
     sources: {
+      osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
       photo: { type: 'raster', tileSize: 256, maxzoom: 19, attribution: 'PNOA © Instituto Geográfico Nacional',
         tiles: ['https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&format=image/jpeg&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}'] },
       dem: { type: 'raster-dem', tileSize: 256, maxzoom: 14, encoding: 'terrarium', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] }
     },
-    layers: [{ id: 'photo', type: 'raster', source: 'photo' }],
+    layers: [{ id: 'photo', type: 'raster', source: 'photo', paint: { 'raster-fade-duration': 600 } },
+      { id: 'buildings', type: 'fill-extrusion', source: 'osm', 'source-layer': 'building', minzoom: 13,
+        paint: { 'fill-extrusion-color': '#e9e7e2', 'fill-extrusion-height': ['max', ['coalesce', ['get', 'render_height'], 6], 6], 'fill-extrusion-opacity': 0.95 } }],
     terrain: { source: 'dem', exaggeration: 1.3 } }
 });
 const pin = (el, at, offset) => new maplibregl.Marker({ element: el, offset }).setLngLat(at).addTo(map);
@@ -40,7 +44,7 @@ let x = null;
 const scene = q('#scene');
 scene.onpointerdown = e => { x = e.clientX; };
 addEventListener('pointerup', () => x = null);
-scene.onpointermove = e => { if (x === null) return; turn.value = +turn.value - (e.clientX - x) / 8; x = e.clientX; turn.oninput(); };
+scene.onpointermove = e => { if (x === null) return; turn.value = +((+turn.value - (e.clientX - x) / 4 + 540) % 360) - 180; x = e.clientX; turn.oninput(); };
 
 // Aerodrome chooser: the same map, seen from high above.
 const leax = document.createElement('button');
@@ -51,7 +55,9 @@ const overview = on => {
   things.forEach(e => e.hidden = on);
   marker?.remove();
   if (on) marker = pin(leax, SPOTS.runway);
-  map.flyTo({ ...(on ? { center: [-3.7, 39.6], zoom: 5.2, pitch: 0, bearing: 0 } : home()), duration: ms(2600) });
+  document.body.classList.add('flying');
+  map.once('moveend', () => document.body.classList.remove('flying'));
+  map.flyTo({ ...(on ? { center: [-3.7, 39.6], zoom: 5.2, pitch: 0, bearing: 0 } : home()), duration: ms(4200), curve: 1.25, easing: t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2 });
 };
 q('#menu').onclick = () => overview(true);
 leax.onclick = () => overview(false);

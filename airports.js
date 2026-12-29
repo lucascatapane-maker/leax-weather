@@ -12,4 +12,4 @@ const CAMERAS = [
 const LIMITS = { vis: 5000, ceiling: 1500, marginalVis: 8000, marginalCeiling: 3000, crosswind: 12, gust: 20, altitude: 1000, temp: 35 };
 // Estimated positions [lon, lat]. Open the site with ?place, tap the map and copy the true values here.
 const SPOTS = { office: [-4.1370, 36.8035], runway: [-4.1342, 36.8011], hangars: [-4.1336, 36.7993], cam0: [-4.1279, 36.7982], cam1: [-4.1405, 36.8040] };
-const VIEW = { bearing: 15, swing: 30, pitch: 62, zoom: 15.6 };
+const VIEW = { bearing: 15, swing: 180, pitch: 62, zoom: 15.6 };
