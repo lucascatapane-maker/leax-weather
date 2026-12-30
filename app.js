@@ -14,7 +14,7 @@ function category(vis, ceiling) {
 }
 
 // ---- Model data for the home aerodrome ----
-const FIELDS = 'temperature_2m,dew_point_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover_low,visibility,weather_code';
+const FIELDS = 'cloud_cover_mid,cloud_cover_high,precipitation,freezing_level_height,wind_speed_80m,temperature_2m,dew_point_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover_low,visibility,weather_code';
 const WX = { 45: 'FG', 48: 'FG', 51: '-DZ', 53: 'DZ', 55: '+DZ', 56: 'FZDZ', 57: 'FZDZ', 61: '-RA', 63: 'RA', 65: '+RA', 66: 'FZRA', 67: 'FZRA', 71: '-SN', 73: 'SN', 75: '+SN', 77: 'SG', 80: '-SHRA', 81: 'SHRA', 82: '+SHRA', 85: 'SHSN', 86: '+SHSN', 95: 'TS', 96: 'TSGR', 99: 'TSGR' };
 
 function conditions(m) {
@@ -88,21 +88,29 @@ async function loadHome() {
     $('s-metar').textContent = `SYNTHETIC METAR LEAX ${stamp(m.time)} ${body(c)} ${temp(t)}/${temp(m.dew_point_2m)} Q${pad(qnh, 4)}`;
     $('s-taf').textContent = taf(hourly, m.time);
 
-    const threats = [];
-    if (/TS|FG|FZ/.test(c.wx)) threats.push(`Significant weather: ${c.wx}`);
+    const threats = [], mm = m.precipitation || 0;
+    if (/TS/.test(c.wx)) threats.push(c.wx.includes('GR') ? 'Thunderstorm with hail' : 'Thunderstorm');
+    if (/FZ/.test(c.wx)) threats.push('Freezing precipitation');
+    else if (c.amount && m.freezing_level_height != null && c.base * .3048 + HOME.elev * .3048 > m.freezing_level_height) threats.push('Icing risk in cloud');
+    if (c.wx === 'FG') threats.push('Fog');
     if (c.vis < LIMITS.vis) threats.push(`Visibility ${(c.vis / 1000).toFixed(1)} km`);
-    if (c.ceiling < LIMITS.ceiling) threats.push(`Ceiling about ${c.ceiling} ft`);
+    if (c.ceiling < LIMITS.ceiling) threats.push(`${c.ceiling < 1000 ? 'Low ceiling' : 'Ceiling'} about ${c.ceiling} ft`);
+    if (c.wx.startsWith('+')) threats.push('Heavy precipitation');
+    if (c.spd >= 30) threats.push(`Strong wind ${c.spd} kt`);
     if (Math.max(w.cross, gustCross) >= LIMITS.crosswind) threats.push(`Crosswind up to ${Math.max(w.cross, gustCross)} kt on runway ${pad(rwy / 10)}`);
     if (c.gust >= LIMITS.gust) threats.push(`Gusts ${c.gust} kt`);
+    if (m.wind_speed_80m - m.wind_speed_10m >= 15) threats.push('Possible low-level wind shear');
     if (da >= LIMITS.altitude) threats.push(`Density altitude ${da} ft`);
     if (pa >= LIMITS.altitude) threats.push(`Pressure altitude ${pa} ft`);
     if (t >= LIMITS.temp) threats.push(`Temperature ${Math.round(t)} °C`);
+    dispatchEvent(new CustomEvent('wx', { detail: { low: m.cloud_cover_low, mid: m.cloud_cover_mid || 0, high: m.cloud_cover_high || 0, base: c.base, vis: c.vis ?? 10000, fog: c.wx === 'FG', rain: /RA|DZ|TS/.test(c.wx) ? Math.max(mm, .2) : mm, snow: /SN|SG/.test(c.wx), storm: /TS/.test(c.wx), dir: c.dir, spd: c.spd } }));
     $('threats').replaceChildren(...(threats.length ? threats.map(x => el('li', x)) : [el('li', 'No threats flagged in the model data', 'clear')]));
     const cat = category(c.vis, c.ceiling);
     $('status').textContent = LABEL[cat] + ' (model)';
     $('status').className = 'status ' + cat;
   } catch (e) {
     // Never leave old values on a briefing screen after a failed update.
+    dispatchEvent(new CustomEvent('wx', { detail: null }));
     ['threats', 'rose', 'components', 'readings'].forEach(id => $(id).replaceChildren());
     $('wind-main').textContent = 'No data';
     $('s-metar').textContent = $('s-taf').textContent = 'Model data unavailable. Press Refresh.';
@@ -176,7 +184,7 @@ async function loadCameras() {
     const fig = el('figure');
     try {
       const res = await fetch(`/.netlify/functions/webcams?lat=${cam.lat}&lon=${cam.lon}`);
-      if (!res.ok) throw new Error(res.status);
+      if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 80)}`);
       const d = await res.json();
       const img = el('img'); img.src = d.image; img.alt = d.title;
       const link = el('a'); link.href = d.page; link.target = '_blank'; link.rel = 'noopener'; link.append(img);
@@ -215,12 +223,27 @@ const windy = layer => `https://embed.windy.com/embed2.html?lat=${HOME.lat}&lon=
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   const t = b.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('map').hidden = t === 'charts'; $('charts').hidden = t !== 'charts';
-  if (t !== 'charts') $('map').src = windy(t);
+  const live = t === 'radar' || t === 'satellite';
+  $('map').hidden = !live; $('charts').hidden = t !== 'charts'; $('ama').hidden = t !== 'ama';
+  if (live) $('map').src = windy(t);
+  const f = $('ama').querySelector('iframe'); if (t === 'ama' && !f.src) f.src = 'https://ama.aemet.es/';
 });
 $('s-taf').onclick = () => $('s-taf').classList.toggle('open');
 $('refresh').onclick = refresh;
+$('fx').onclick = () => $('fx').setAttribute('aria-pressed', !document.body.classList.toggle('dry'));
+$('ama-pop').onclick = () => open('https://ama.aemet.es/', 'ama', 'popup,width=1000,height=720');
 $('decode').onchange = renderReports;
 tick(); refresh();
 setInterval(tick, 1000);
 setInterval(refresh, 600000);
+
+// The AEMET chart arrives sideways: turn it 90° clockwise, for viewing and download.
+$('chart').onload = () => {
+  const img = $('chart');
+  if (img.src.startsWith('data:')) return;
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = img.naturalHeight; c.height = img.naturalWidth;
+  g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0);
+  img.src = $('chart-link').href = c.toDataURL('image/png');
+  $('chart-link').download = 'aemet-surface-analysis.png';
+};

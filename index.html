@@ -10,14 +10,15 @@
 <button id="menu">All aerodromes</button><button id="refresh">Refresh</button>
 <div class="clock"><small>Local</small><b id="local"></b></div><div class="clock"><small>UTC</small><b id="utc"></b></div></header>
 <div id="strip" class="glass"><div class="row"><b id="home-id"></b><span id="home-name"></span><span id="status" class="status">Loading</span></div>
-<div id="s-metar">Loading</div><div id="s-taf" title="Tap for full TAF">Loading</div><ul id="threats"></ul>
+<div id="s-metar">Loading</div><div id="s-taf" title="Tap for full TAF">Loading</div><div class="threatbar"><button id="info" popovertarget="legend" aria-label="What is flagged">i</button><ul id="threats"></ul></div>
 <small>LEAX is modelled, not observed. Not for operational decisions without certified sources.</small></div>
 </div>
 <button class="orb" id="o-office" data-open="office"><i></i><span><b>Offices</b>Official METAR and TAF</span></button>
 <button class="orb" id="o-runway" data-open="runway"><i></i><span><b>Runway</b>Wind on the ground</span></button>
 <button class="orb" id="o-hangars" data-open="hangars"><i></i><span><b>Hangars</b>Radar, satellite, charts</span></button>
+<div id="legend" popover><b>Flagged from model data</b><ul><li>Thunderstorm or hail</li><li>Freezing rain or drizzle; icing risk in cloud above the freezing level</li><li>Fog, or visibility below 5 km</li><li>Low cloud ceiling: below 1,000 ft (below 1,500 ft as caution)</li><li>Heavy rain or snow</li><li>Wind 30 kt or more, gusts 20 kt, crosswind 12 kt</li><li>Possible low-level wind shear</li><li>Density or pressure altitude 1,000 ft, temperature 35 °C</li></ul><b>Not detected here: check SIGMET, AIRMET and charts</b><p>Turbulence, mountain waves, mountain obscuration, volcanic ash, dust or sandstorm, tropical cyclone, cumulonimbus without a forecast thunderstorm.</p></div>
 <div id="cam0" class="cam glass"></div><div id="cam1" class="cam glass"></div>
-<div id="swing" class="glass"><label for="turn">Rotate</label><input id="turn" type="range"></div>
+<div id="swing" class="glass"><button data-spin="-1" aria-label="Rotate left">‹</button><span>Drag or hold to rotate</span><button data-spin="1" aria-label="Rotate right">›</button><button id="fx" aria-pressed="true">Weather</button></div>
 
 <dialog id="office" class="monitor"><button class="close">Close</button><div class="screen">
 <form id="pick"><input id="ids" aria-label="ICAO codes" autocapitalize="characters"><button>Show</button><label><input type="checkbox" id="decode"> Decode METAR</label></form>
@@ -27,10 +28,11 @@
 <svg id="rose" viewBox="-110 -110 220 220" role="img" aria-label="Wind and runway"></svg><div id="wind-main" class="big"></div><dl id="components"></dl></div><aside><h3>Other conditions</h3><dl id="readings"></dl></aside></div></dialog>
 
 <dialog id="hangars" class="large"><button class="close">Close</button>
-<nav><button data-tab="radar">Weather radar</button><button data-tab="satellite">Satellite</button><button data-tab="charts">Charts</button></nav>
+<nav><button data-tab="radar">Weather radar</button><button data-tab="satellite">Satellite</button><button data-tab="charts">Charts</button><button data-tab="ama">AEMET AMA</button></nav>
 <iframe id="map" title="Windy map"></iframe>
-<div id="charts" hidden><h3>Low-level significant weather</h3><img src="https://www.aerbrava.com/im/imcomp/sigesp.png" alt="LLSIGWX chart, via Aerbrava" onerror="this.alt='Chart could not be loaded here. Use the link below.'"><small>Via Aerbrava. Check the validity time printed on the chart.</small><p><a href="https://www.aerbrava.com/en/meteo/spain-significant-weather-chart/" target="_blank" rel="noopener">Open the Aerbrava chart page</a></p>
+<div id="ama" hidden><p><button id="ama-pop">Open AMA in a floating window</button> Use this if the panel below stays blank.</p><iframe title="AEMET AMA"></iframe></div>
+<div id="charts" hidden><p><a href="https://ama.aemet.es/" target="_blank" rel="noopener">Open AEMET AMA (aviation charts, login required)</a></p><h3>Low-level significant weather</h3><img src="https://www.aerbrava.com/im/imcomp/sigesp.png" alt="LLSIGWX chart, via Aerbrava" onerror="this.alt='Chart could not be loaded here. Use the link below.'"><small>Via Aerbrava. Check the validity time printed on the chart.</small><p><a href="https://www.aerbrava.com/en/meteo/spain-significant-weather-chart/" target="_blank" rel="noopener">Open the Aerbrava chart page</a></p>
 <p><a id="chart-link" href="/.netlify/functions/chart" download="aemet-surface-analysis.gif">Download the surface analysis</a></p><img id="chart" alt="AEMET surface analysis"><small id="chart-note">© AEMET</small></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="airports.js"></script><script src="scene.js"></script><script src="app.js"></script></body></html>
+<script src="airports.js"></script><script src="scene.js"></script><script src="sky.js"></script><script src="app.js"></script></body></html>

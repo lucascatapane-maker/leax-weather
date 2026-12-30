@@ -1,8 +1,8 @@
 // Keeps the Windy key on the server. Set WINDY_API_KEY in Netlify.
 exports.handler = async (event) => {
   const { lat, lon } = event.queryStringParameters || {};
-  const key = process.env.WINDY_API_KEY;
-  if (!key) return { statusCode: 500, body: 'WINDY_API_KEY missing' };
+  const key = (process.env.WINDY_API_KEY || '').trim();
+  if (!key) return { statusCode: 500, body: 'WINDY_API_KEY is not reaching the function' };
   if (!isFinite(lat) || !isFinite(lon)) return { statusCode: 400, body: 'Bad position' };
   try {
     const res = await fetch(`https://api.windy.com/webcams/api/v3/webcams?nearby=${+lat},${+lon},25&include=images,urls`, { headers: { 'x-windy-api-key': key } });
