@@ -1,7 +1,8 @@
 (() => {
 const q = s => document.querySelector(s), all = s => document.querySelectorAll(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, ms = t => calm ? 0 : t;
-const home = () => ({ center: SPOTS.runway, zoom: innerWidth < 900 ? VIEW.zoom - 1 : VIEW.zoom, pitch: VIEW.pitch, bearing });
+let zoomBy = -.6;
+const home = () => ({ center: SPOTS.runway, zoom: (innerWidth < 900 ? VIEW.zoom - 1 : VIEW.zoom) + zoomBy, pitch: VIEW.pitch, bearing });
 let bearing = VIEW.bearing, speed = 0, held = 0, x = null, last = 0;
 const stop = () => { speed = 0; held = 0; x = null; };
 let map;
@@ -39,7 +40,18 @@ window.aws = { map };
 const pin = (el, at, offset) => new maplibregl.Marker({ element: el, offset }).setLngLat(at).addTo(map);
 const things = ['office', 'runway', 'hangars'].map(k => q('#o-' + k));
 things.forEach(e => pin(e, SPOTS[e.dataset.open]));
-['cam0', 'cam1'].forEach(k => { pin(q('#' + k), SPOTS[k], [0, -90]); things.push(q('#' + k)); });
+// Camera windows float above their spot but never slide under the top bar.
+const cams = ['cam0', 'cam1'].map(k => { const el = q('#' + k); things.push(el); return [el, pin(el, SPOTS[k], [0, -90]), SPOTS[k]]; });
+map.on('render', () => {
+  const top = q('#top').getBoundingClientRect().bottom;
+  cams.forEach(([el, marker, at]) => {
+    const p = map.project(at);
+    marker.setOffset([0, Math.max(-90, top + el.offsetHeight / 2 + 8 - p.y)]);
+    el.classList.toggle('right', p.x > innerWidth / 2);
+  });
+});
+cams.forEach(([el]) => el.addEventListener('click', e => { if (!el.classList.contains('big')) { e.preventDefault(); el.classList.add('big'); } else if (!e.target.closest('a')) el.classList.remove('big'); }));
+addEventListener('pointerdown', e => cams.forEach(([el]) => { if (!el.contains(e.target)) el.classList.remove('big'); }));
 
 // Endless rotation: drag with momentum, or hold an arrow. One update per screen frame.
 const scene = q('#scene');
@@ -69,6 +81,25 @@ let then = performance.now(), shown = bearing;
   if (bearing !== shown && !document.body.classList.contains('overview')) map.setBearing(shown = bearing);
   requestAnimationFrame(frame);
 })(then);
+
+// Zoom with the mouse wheel, trackpad or two fingers.
+const zoom = d => {
+  if (document.body.classList.contains('overview')) return;
+  zoomBy = Math.max(-2.2, Math.min(1.4, zoomBy + d)); map.setZoom(home().zoom);
+};
+q('#scene').addEventListener('wheel', e => { e.preventDefault(); zoom(-e.deltaY * (e.ctrlKey ? .01 : .0018)); }, { passive: false });
+const fingers = new Map(); let gap = 0;
+q('#scene').addEventListener('pointerdown', e => fingers.set(e.pointerId, e));
+addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, e);
+  if (fingers.size !== 2) return;
+  const [a, b] = [...fingers.values()], now = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  x = null; speed = 0;
+  if (gap) zoom(Math.log2(now / gap));
+  gap = now;
+});
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { fingers.delete(e.pointerId); gap = 0; }));
 
 // Aerodrome chooser: the same map, seen from high above.
 const leax = document.createElement('button');

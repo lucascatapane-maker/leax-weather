@@ -1,8 +1,9 @@
 // Modelled weather and real sun position, drawn over the 3D scene.
 (() => {
 const R = Math.PI / 180, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function sun(lat, lon) {
-  const d = Date.now() / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * R;
+window.sunAt = sun;
+function sun(lat, lon, at = Date.now()) {
+  const d = at / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * R;
   const L = (280.459 + .98564736 * d + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = 23.439 * R;
   const dec = Math.asin(Math.sin(e) * Math.sin(L)), ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
   const H = (280.46061837 + 360.98564736629 * d + lon) * R - ra, p = lat * R;

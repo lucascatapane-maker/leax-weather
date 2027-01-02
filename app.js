@@ -35,20 +35,20 @@ function body(c) {
   return [wind, vis, c.wx, c.amount ? c.amount + pad(Math.floor(c.base / 100), 3) : 'NSC'].filter(Boolean).join(' ');
 }
 
-// A new FM group is written when wind, weather or category changes significantly.
+// ICAO change groups from hourly model values: BECMG for changes that persist, TEMPO for a single-hour excursion.
 function taf(hourly, now) {
-  let i = hourly.time.findIndex(t => t > now);
+  const i = hourly.time.findIndex(t => t > now);
   const at = n => conditions(Object.fromEntries(Object.entries(hourly).map(([k, v]) => [k, v[n]])));
-  const dh = t => { const d = new Date(t * 1000); return pad(d.getUTCDate()) + pad(d.getUTCHours()); };
-  let last = at(i);
-  const lines = [`SYNTHETIC TAF LEAX ${stamp(now)} ${dh(hourly.time[i])}/${dh(hourly.time[i] + 86400)} ${body(last)}`];
-  for (let n = i + 1; n < i + 24 && n < hourly.time.length; n++) {
-    const c = at(n);
-    const turn = Math.abs(((c.dir - last.dir + 540) % 360) - 180);
-    if ((turn >= 60 && Math.max(c.spd, last.spd) >= 8) || Math.abs(c.spd - last.spd) >= 8 || c.wx !== last.wx || category(c.vis, c.ceiling) !== category(last.vis, last.ceiling)) {
-      lines.push(`  FM${dh(hourly.time[n])}00 ${body(c)}`);
-      last = c;
-    }
+  const s = Array.from({ length: Math.min(24, hourly.time.length - i) }, (_, n) => at(i + n));
+  const dh = n => { const d = new Date((hourly.time[i] + n * 3600) * 1000); return pad(d.getUTCDate()) + pad(d.getUTCHours()); };
+  const band = (v, list) => list.filter(x => v >= x).length;
+  const differs = (a, b) => (Math.abs(((a.dir - b.dir + 540) % 360) - 180) >= 60 && Math.max(a.spd, b.spd) >= 10) || Math.abs(a.spd - b.spd) >= 10 || Math.abs(a.gust - b.gust) >= 10 && Math.max(a.spd, b.spd) >= 15 || a.wx !== b.wx || band(a.vis, [1500, 3000, 5000]) !== band(b.vis, [1500, 3000, 5000]) || band(a.ceiling, [500, 1000, 1500]) !== band(b.ceiling, [500, 1000, 1500]);
+  let base = s[0];
+  const lines = [`SYNTHETIC TAF LEAX ${stamp(now)} ${dh(0)}/${dh(24)} ${body(base)}`];
+  for (let n = 1; n < s.length; n++) {
+    if (!differs(base, s[n])) continue;
+    if (n + 1 < s.length && !differs(base, s[n + 1])) lines.push(`  TEMPO ${dh(n - 1)}/${dh(n + 2)} ${body(s[n])}`);
+    else { lines.push(`  BECMG ${dh(n - 1)}/${dh(n)} ${body(s[n])}`); base = s[n]; }
   }
   return lines.join('\n');
 }
@@ -224,14 +224,12 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   const t = b.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b));
   const live = t === 'radar' || t === 'satellite';
-  $('map').hidden = !live; $('charts').hidden = t !== 'charts'; $('ama').hidden = t !== 'ama';
+  $('map').hidden = !live; $('charts').hidden = t !== 'charts';
   if (live) $('map').src = windy(t);
-  const f = $('ama').querySelector('iframe'); if (t === 'ama' && !f.src) f.src = 'https://ama.aemet.es/';
 });
 $('s-taf').onclick = () => $('s-taf').classList.toggle('open');
 $('refresh').onclick = refresh;
 $('fx').onclick = () => $('fx').setAttribute('aria-pressed', !document.body.classList.toggle('dry'));
-$('ama-pop').onclick = () => open('https://ama.aemet.es/', 'ama', 'popup,width=1000,height=720');
 $('decode').onchange = renderReports;
 tick(); refresh();
 setInterval(tick, 1000);

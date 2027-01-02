@@ -25,14 +25,12 @@
 <div id="alternates">Loading</div><small>Source: NOAA Aviation Weather Center</small></div></dialog>
 
 <dialog id="runway"><button class="close">Close</button><h2>Wind · Runway 12/30</h2><div class="cols"><div>
-<svg id="rose" viewBox="-110 -110 220 220" role="img" aria-label="Wind and runway"></svg><div id="wind-main" class="big"></div><dl id="components"></dl></div><aside><h3>Other conditions</h3><dl id="readings"></dl></aside></div></dialog>
+<svg id="rose" viewBox="-110 -110 220 220" role="img" aria-label="Wind and runway"></svg><div id="wind-main" class="big"></div><dl id="components"></dl></div><aside><h3>Other conditions</h3><dl id="readings"></dl><dl id="sun"></dl></aside></div></dialog>
 
 <dialog id="hangars" class="large"><button class="close">Close</button>
-<nav><button data-tab="radar">Weather radar</button><button data-tab="satellite">Satellite</button><button data-tab="charts">Charts</button><button data-tab="ama">AEMET AMA</button></nav>
+<nav><button data-tab="radar">Weather radar</button><button data-tab="satellite">Satellite</button><button data-tab="charts">Charts</button></nav>
 <iframe id="map" title="Windy map"></iframe>
-<div id="ama" hidden><p><button id="ama-pop">Open AMA in a floating window</button> Use this if the panel below stays blank.</p><iframe title="AEMET AMA"></iframe></div>
-<div id="charts" hidden><p><a href="https://ama.aemet.es/" target="_blank" rel="noopener">Open AEMET AMA (aviation charts, login required)</a></p><h3>Low-level significant weather</h3><img src="https://www.aerbrava.com/im/imcomp/sigesp.png" alt="LLSIGWX chart, via Aerbrava" onerror="this.alt='Chart could not be loaded here. Use the link below.'"><small>Via Aerbrava. Check the validity time printed on the chart.</small><p><a href="https://www.aerbrava.com/en/meteo/spain-significant-weather-chart/" target="_blank" rel="noopener">Open the Aerbrava chart page</a></p>
-<p><a id="chart-link" href="/.netlify/functions/chart" download="aemet-surface-analysis.gif">Download the surface analysis</a></p><img id="chart" alt="AEMET surface analysis"><small id="chart-note">© AEMET</small></div></dialog>
+<div id="charts" hidden><div class="cards"><a class="card" href="https://ama.aemet.es/" target="_blank" rel="noopener"><b>AEMET AMA</b><span>Official aviation briefing. Sign-in required.</span><i>↗</i></a><a class="card" href="https://www.aerbrava.com/en/meteo/spain-significant-weather-chart/" target="_blank" rel="noopener"><b>Aerbrava</b><span>Spain significant weather chart.</span><i>↗</i></a></div><h3>Model low-level chart</h3><div id="llc">Loading</div><button id="previous">Show previous chart</button><h3>AEMET surface analysis</h3><p><a id="chart-link" href="/.netlify/functions/chart" download="aemet-surface-analysis.gif">Download the surface analysis</a></p><img id="chart" alt="AEMET surface analysis"><small id="chart-note">© AEMET</small></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="airports.js"></script><script src="scene.js"></script><script src="sky.js"></script><script src="app.js"></script></body></html>
+<script src="airports.js"></script><script src="scene.js"></script><script src="sky.js"></script><script src="app.js"></script><script src="llswc.js"></script></body></html>
